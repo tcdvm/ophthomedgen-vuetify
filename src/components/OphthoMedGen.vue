@@ -282,6 +282,7 @@ import drugClasses from "../assets/DrugClasses.json";
 import VueSimpleMarkdown from "vue-simple-markdown";
 import "vue-simple-markdown/dist/vue-simple-markdown.css";
 import Vue from "vue";
+import { trackEvent } from "../analytics";
 import SelectionStepper from "./SelectionStepper";
 import ClassButton from "./ClassButton";
 import DrugButtonList from "./DrugButtonList";
@@ -388,6 +389,7 @@ export default {
       this.drugList.pop();
     },
     clearDrugList: function() {
+      trackEvent("clear_list", { med_count: this.drugList.length });
       this.drugList = [];
       this.ecollar = "";
     },
@@ -397,6 +399,10 @@ export default {
         element.eye = drugTemplate.eye;
       });
       this.drugList = this.drugList.concat(drugTemplate.drugs.drugList);
+      trackEvent("add_template", {
+        template_name: drugTemplate.name,
+        eye: drugTemplate.eye
+      });
     },
     resetInfo: function() {
       this.classInfo.title = "Hover for Info";
@@ -477,6 +483,12 @@ export default {
         eye: this.sigEye,
         frequency: this.sigFrequency
       });
+      trackEvent("add_drug", {
+        drug_name: this.drug.drugName,
+        drug_class: this.drugClass,
+        eye: this.sigEye,
+        frequency: this.sigFrequency
+      });
       this.drug = { drugName: "" };
       this.drugClass = "";
       this.sigEye = "";
@@ -488,6 +500,7 @@ export default {
     },
     addCustomDrug: function() {
       this.drugList.push({ customText: this.entermedsText });
+      trackEvent("add_custom_drug");
       this.entermedsText = "";
       this.drug = { drugName: "" };
       this.drugClass = "";
@@ -702,6 +715,7 @@ export default {
     },
     doCopy() {
       this.$copyText(this.instructions).then();
+      trackEvent("copy_instructions", { med_count: this.drugList.length });
       this.sbtext = "Copied to clipboard!";
       this.sbcolor = "success";
       this.snackbar = true;

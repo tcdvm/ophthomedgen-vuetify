@@ -47,6 +47,7 @@ export default {
     appendDrugList: function(condition) {
       this.dialog = false;
       this.$emit("append-to-drugList", {
+        name: condition,
         eye: this.eye,
         drugs: this.templates[condition],
         ecollar: this.templates[condition].ecollar

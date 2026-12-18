@@ -10,7 +10,7 @@
         <v-btn variant="text" class="d-none d-sm-flex" href="https://templates.vetophtho.org" target="_blank">Templates</v-btn>
         <v-dialog v-model="instructions" max-width="1220">
           <template #activator="{ props }">
-            <v-btn v-bind="props" color="primary" variant="flat" class="ml-2">Instructions</v-btn>
+            <v-btn v-bind="props" color="primary" variant="flat" class="ml-2 mr-4">Instructions</v-btn>
           </template>
           <v-card>
             <v-card-title class="bg-grey-lighten-2">How to use this website</v-card-title>

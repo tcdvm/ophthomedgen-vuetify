@@ -11,20 +11,9 @@
 <script>
 export default {
   props: {
-    drugclass: {
-      type: String,
-      required: true
-    },
-    index: {
-      type: Number,
-      require: true
-    }
-  }
+    drugclass: { type: String, required: true },
+    index: { type: Number, required: true }
+  },
+  emits: ["select-class", "change-info"]
 };
 </script>
-
-<style scoped>
->>> .v-btn__content {
-  justify-content: left;
-}
-</style>

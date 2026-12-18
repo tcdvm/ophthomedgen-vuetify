@@ -1,73 +1,39 @@
 <template>
-  <div>
+  <div class="d-flex flex-column align-start ga-2">
     <drug-button
-      v-for="(drug, index) in drugList"
+      v-for="(drug, index) in visibleDrugs"
       :key="index"
-      v-on:select-drug="selectDrug(index)"
-      v-on:change-info="drugInfoUpdate(index)"
-      class="bigButton"
-      v-if="index < 6"
+      @select-drug="$emit('select-drug', index)"
+      @change-info="$emit('change-info', index)"
     >
-      <!-- eslint-disable-next-line  -->
-      {{(index+1<10) ? '(' + (index+1) + ')' : '' }} {{drug.drugName}}
+      {{ index < 9 ? `(${index + 1})` : "" }} {{ drug.drugName }}
     </drug-button>
 
-      <drug-button
-        class="bigButton"
-        v-if="index >= 6 && showMore == true"
-        v-for="(drug, index) in drugList"
-        :key="index"
-        v-on:select-drug="selectDrug(index)"
-        v-on:change-info="drugInfoUpdate(index)"
-      >
-        <!-- eslint-disable-next-line  -->
-        {{(index+1<10) ? '(' + (index+1) + ')' : '' }} {{drug.drugName}}
-      </drug-button>
-
-    <v-btn @click="toggleShowMore" v-show="this.drugList && this.drugList.length > 5">
+    <v-btn v-show="drugList && drugList.length > 6" variant="text" @click="showMore = !showMore">
       {{ showMore ? "Less" : "More" }}
-      <v-icon
-        color="blue"
-        outline
-        large
-      >{{ showMore ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}</v-icon>
+      <v-icon color="blue" size="large" end>
+        {{ showMore ? "keyboard_arrow_up" : "keyboard_arrow_down" }}
+      </v-icon>
     </v-btn>
   </div>
 </template>
 
 <script>
-import DrugButton from "./DrugButton";
+import DrugButton from "./DrugButton.vue";
 
 export default {
-  components: {
-    DrugButton
-  },
+  components: { DrugButton },
   props: {
-    drugList: Array
+    drugList: { type: Array, default: () => [] }
   },
-  data: function() {
-    return {
-      showMore: false
-    };
+  emits: ["select-drug", "change-info"],
+  data() {
+    return { showMore: false };
   },
-  methods: {
-    toggleShowMore() {
-      this.showMore = !this.showMore;
-    },
-    selectDrug: function(index) {
-      this.$emit("select-drug", index);
-    },
-    drugInfoUpdate: function(index) {
-      this.$emit("change-info", index);
+  computed: {
+    visibleDrugs() {
+      return this.showMore ? this.drugList : this.drugList.slice(0, 6);
     }
   }
 };
 </script>
-
-<style scoped>
->>> .bigButton {
-  justify-content: left;
-  text-transform: none;
-  min-width: 250px;
-}
-</style>

@@ -1,7 +1,8 @@
-import Vue from 'vue'
-import Vuetify from 'vuetify/lib'
-import 'vuetify/src/stylus/app.styl'
+import "vuetify/styles";
+import { createVuetify } from "vuetify";
+import { aliases, md } from "vuetify/iconsets/md";
 
-Vue.use(Vuetify, {
-  iconfont: 'md',
-})
+export default createVuetify({
+  theme: { defaultTheme: "light" },
+  icons: { defaultSet: "md", aliases, sets: { md } }
+});

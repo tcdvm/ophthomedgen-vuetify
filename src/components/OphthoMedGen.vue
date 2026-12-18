@@ -114,10 +114,10 @@
 
     <v-col cols="12" lg="5">
       <v-card class="mb-4">
-        <v-card-text>
-          <h3>{{ activeTab === "select" ? "(E)-collar:" : "E-collar:" }}</h3>
-          <v-radio-group v-model="ecollar" inline hide-details>
-            <v-radio value="" label="Not needed (no text)"></v-radio>
+        <v-card-text class="d-flex align-center ga-2 py-2 px-3">
+          <h3 class="text-no-wrap">{{ activeTab === "select" ? "(E)-collar:" : "E-collar:" }}</h3>
+          <v-radio-group v-model="ecollar" inline hide-details density="compact" class="ecollar">
+            <v-radio value="" label="Not needed"></v-radio>
             <v-radio value="alltimes" label="At all times"></v-radio>
             <v-radio value="prn" label="When unmonitored"></v-radio>
           </v-radio-group>

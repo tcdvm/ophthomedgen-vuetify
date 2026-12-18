@@ -1,328 +1,229 @@
 <template>
-  <v-layout row wrap>
-    <v-snackbar v-model="snackbar" :color="sbcolor" :timeout="1500" :top="sbposition">
+  <v-row>
+    <v-snackbar v-model="snackbar" :color="sbcolor" :timeout="1500" location="top">
       {{ sbtext }}
-      <v-btn dark flat @click="snackbar = false">Close</v-btn>
+      <template #actions>
+        <v-btn variant="text" @click="snackbar = false">Close</v-btn>
+      </template>
     </v-snackbar>
-    <v-flex lg7>
-      <v-tabs v-model="activeTab" color="primary" dark slider-color="yellow">
-        <v-tab key="selectmeds" ripple>Select Medications</v-tab>
-        <v-tab key="entermeds" ripple @click="addSelectedMed">Enter Medications</v-tab>
-        <v-tab-item key="selectmeds">
-          <v-stepper v-model="step" vertical>
-            <v-stepper-step :complete="step > 1" step="1">Choose a class of medication</v-stepper-step>
-            <v-stepper-content step="1">
-              <!-- Medication Class Selector -->
-              <v-layout>
-                <v-flex sm4>
-                  <v-list>
-                    <v-list-tile v-for="(value, key) in drugClasses" :key="key">
-                      <v-list-tile-content>
-                        <class-button
-                          v-on:select-class="selectClass($event)"
-                          v-on:change-info="changeClassInfo($event)"
-                          :drugclass="value.drugClass"
-                          :index="key"
-                        >{{value.buttonText}}</class-button>
-                      </v-list-tile-content>
-                    </v-list-tile>
-                  </v-list>
-                </v-flex>
 
-                <!-- INFO CARD -->
-                <v-flex sm7 pb-2>
-                  <transition name="fade" mode="out-in">
-                    <drug-class-info-panel
-                      :key="drugClass.title"
-                      :image="drugClassInfo.image"
-                      :title="drugClassInfo.title"
-                      :panelText="drugClassInfo.panelText"
-                      :seeNotesLink="drugClassInfo.seeNotesLink"
-                      :seeNotesText="drugClassInfo.seeNotesText"
-                    ></drug-class-info-panel>
-                  </transition>
-                </v-flex>
-              </v-layout>
-            </v-stepper-content>
-
-            <v-stepper-step :complete="step > 2" step="2">Choose the medication</v-stepper-step>
-
-            <v-stepper-content step="2">
-              <v-layout>
-                <v-flex sm4>
-                  <drug-button-list
-                    :drugList="getDrugList()"
-                    v-on:select-drug="selectDrug($event)"
-                    v-on:change-info="drugInfoUpdate($event)"
-                  ></drug-button-list>
-                  <v-btn
-                    class="regButton"
-                    color="light-blue lighten-4"
-                    @click="this.prevState"
-                  >(esc) Go to prev step
-                    <v-icon dark right>backspace</v-icon>
-                  </v-btn>
-                </v-flex>
-                <v-flex sm7 pb-2>
-                  <v-card :key="drugInfo.drugName">
-                    <v-card-title primary-title>
-                      <div>
-                        <h3 class="headline mb-0">{{drugInfo.drugName}}</h3>
-                        <span class="grey--text">{{drugInfo.drugFormulation}}</span>
-                        <div>
-                          <vue-simple-markdown :source="drugInfo.drugBlurb"></vue-simple-markdown>
-                        </div>
-                        <br>
-                      </div>
-                    </v-card-title>
-                    <v-card-actions></v-card-actions>
-                  </v-card>
-                </v-flex>
-              </v-layout>
-            </v-stepper-content>
-
-            <v-stepper-step :complete="step > 3" step="3">Choose the treated eye(s)</v-stepper-step>
-
-            <v-stepper-content step="3">
-              <section v-show="state == 'chooseEye' || state =='chooseFreq' || state == 'ready'">
-                <v-btn @click="selectEye('OS')">(1) OS</v-btn>
-
-                <v-btn @click="selectEye('OD')">(2) OD</v-btn>
-
-                <v-btn @click="selectEye('OU')">(3) OU</v-btn>
-              </section>
-              <v-btn
-                class="regButton"
-                color="light-blue lighten-4"
-                @click="this.prevState"
-              >(esc) Go to prev step
-                <v-icon dark right>backspace</v-icon>
-              </v-btn>
-            </v-stepper-content>
-
-            <v-stepper-step :complete="step > 4" step="4">Choose the Frequency</v-stepper-step>
-            <v-stepper-content step="4">
-              <!-- Frequency Selector -->
-              <v-btn @click="selectFreq('q24h')">(1) q24h</v-btn>
-
-              <v-btn @click="selectFreq('BID')">(2) BID</v-btn>
-
-              <v-btn @click="selectFreq('TID')">(3) TID</v-btn>
-
-              <v-btn @click="selectFreq('QID')">(4) QID</v-btn>
-
-              <v-btn @click="selectFreq('q4h')">(5) q4h</v-btn>
-
-              <v-btn @click="selectFreq('q2h')">(6) q2h</v-btn>
-
-              <v-btn
-                class="regButton"
-                color="light-blue lighten-4"
-                @click="this.prevState"
-              >(esc) Go to prev step
-                <v-icon dark right>backspace</v-icon>
-              </v-btn>
-
-              <v-alert :value="true" type="info">
-                <strong>Need to do different frequencies of the same drug for different eyes? Change to the "Enter Medications" tab to edit the directions directly.</strong>
-              </v-alert>
-            </v-stepper-content>
-
-            <v-stepper-step step="5">Hit Enter or Click "Add" to Add the medication</v-stepper-step>
-            <v-stepper-content step="5">
-              <v-btn @click="addDrug()">
-                (Enter) Add {{this.drug.drugName}} {{this.sigEye}} {{this.sigFrequency}}
-                <v-icon dark right>add_circle</v-icon>
-              </v-btn>
-            </v-stepper-content>
-          </v-stepper>
-        </v-tab-item>
-
-        <v-tab-item key="entermeds">
-          <v-layout align-center justify-center>
-            <v-flex>
-              <v-card flat>
-                <v-card-title primary-title>
-                  <h3 class="headline">Write Custom Medication Instructions</h3>
-                </v-card-title>
-                <v-card-text>
-                  <v-form ref="form">
-                    <v-textarea
-                      v-model="entermedsText"
-                      clearable
-                      outline
-                      label="Enter the medications instructions here"
-                      solo
-                      hint="E.g. Prednisone 5 mg tablets - Please give 1 tablet orally twice daily. Side effects include... Do not stop abrupty."
-                    ></v-textarea>
-                    <v-btn @click="addCustomDrug">submit</v-btn>
-                  </v-form>
-                </v-card-text>
-              </v-card>
-            </v-flex>
-          </v-layout>
-        </v-tab-item>
-      </v-tabs>
-    </v-flex>
-
-    <v-flex lg5>
-      <v-layout justify-center column>
-        <v-flex lg12>
-          <v-card>
-            <v-card-text>
-              <h3 v-if="activeTab==0">(E)-collar:</h3>
-              <h3 v-if="activeTab==1">E-collar:</h3>
-              <v-radio-group v-model="ecollar" mt-0 row>
-                <v-radio value>
-                  <div slot="label">Not needed (no text)</div>
-                </v-radio>
-                <v-radio value="alltimes">
-                  <div slot="label">At all times</div>
-                </v-radio>
-                <v-radio value="prn">
-                  <div slot="label">When unmonitored</div>
-                </v-radio>
-              </v-radio-group>
-            </v-card-text>
-          </v-card>
-        </v-flex>
-      </v-layout>
-      <v-layout>
-        <v-flex>
-          <v-card>
-            <v-layout align-center justify-start wrap>
-              <v-flex>
-                <v-btn
-                  v-shortkey="['ctrl', 'c']"
-                  @shortkey="doCopy()"
-                  @click="doCopy()"
-                  flat
-                >(Ctrl-C) Copy to Clipboard</v-btn>
-              </v-flex>
-              <v-flex>
-                <v-btn flat @click="popDrugList()">Remove Last</v-btn>
-              </v-flex>
-              <v-flex>
-                <v-btn color="red" @click="clearDrugList()" flat>Clear All</v-btn>
-              </v-flex>
-              <v-flex>
-                <v-tooltip top>
-                  <ophtho-drug-template
-                    slot="activator"
-                    v-on:append-to-drugList="appendDrugs($event)"
-                  ></ophtho-drug-template>
-                  <span>Want a quick and dirty template for a specific ophthalmic condition?
-                    <br>If you know what you're doing click the below button:
-                  </span>
-                </v-tooltip>
-              </v-flex>
-            </v-layout>
-            <v-layout>
-              <v-flex>
-                <v-textarea
-                  class="padded-textarea"
-                  solo
-                  readonly
-                  v-model="instructions"
-                  placeholder="Medication instructions here (readonly - make any needed changes after pasting)."
-                  rows="35"
-                  id="instructions"
-                ></v-textarea>
-              </v-flex>
-            </v-layout>
-          </v-card>
-        </v-flex>
-      </v-layout>
-    </v-flex>
-    <!-- <v-flex lg12>
+    <v-col cols="12" lg="7">
       <v-card>
-        <v-card-text>Drug to be added:
-          <br>
-          Drug Class: {{drugClass}}
-          <br>
-          Drug Name: {{this.drug.drugName}}
-          <br>
-          Sig: {{this.sigEye}} {{this.sigFrequency}}
-          <br>
-          State: {{state}}
-          <br>
-          e-collar: {{ecollar}}
-          <ul>
-            <p v-for="(item, key) in drugList" :key="key">{{ item }}</p>
-          </ul>
+        <v-tabs v-model="activeTab" bg-color="primary" slider-color="yellow">
+          <v-tab value="select">Select Medications</v-tab>
+          <v-tab value="enter" @click="addSelectedMed">Enter Medications</v-tab>
+        </v-tabs>
+
+        <v-tabs-window v-model="activeTab">
+          <v-tabs-window-item value="select">
+            <v-stepper-vertical v-model="step" hide-actions flat>
+              <v-stepper-vertical-item :value="1" :complete="step > 1" title="Choose a class of medication">
+                <v-row>
+                  <v-col cols="12" sm="5">
+                    <div class="d-flex flex-column align-start ga-2">
+                      <class-button
+                        v-for="(value, key) in drugClasses"
+                        :key="key"
+                        :drugclass="value.drugClass"
+                        :index="key"
+                        @select-class="selectClass"
+                        @change-info="changeClassInfo"
+                      >{{ value.buttonText }}</class-button>
+                    </div>
+                  </v-col>
+                  <v-col cols="12" sm="7">
+                    <drug-class-info-panel v-bind="drugClassInfo" />
+                  </v-col>
+                </v-row>
+              </v-stepper-vertical-item>
+
+              <v-stepper-vertical-item :value="2" :complete="step > 2" title="Choose the medication">
+                <v-row>
+                  <v-col cols="12" sm="5">
+                    <drug-button-list
+                      :drug-list="currentDrugList"
+                      @select-drug="selectDrug"
+                      @change-info="drugInfoUpdate"
+                    />
+                    <v-btn class="mt-2" color="light-blue-lighten-4" @click="prevState">
+                      (esc) Go to prev step
+                      <v-icon end>backspace</v-icon>
+                    </v-btn>
+                  </v-col>
+                  <v-col cols="12" sm="7">
+                    <v-card>
+                      <v-card-title class="text-headline-small">{{ drugInfo.drugName }}</v-card-title>
+                      <v-card-subtitle>{{ drugInfo.drugFormulation }}</v-card-subtitle>
+                      <!-- Blurbs are trusted markdown from src/assets/Drugs.json -->
+                      <v-card-text><div class="markdown-body" v-html="drugInfoHtml"></div></v-card-text>
+                    </v-card>
+                  </v-col>
+                </v-row>
+              </v-stepper-vertical-item>
+
+              <v-stepper-vertical-item :value="3" :complete="step > 3" title="Choose the treated eye(s)">
+                <div class="d-flex flex-wrap ga-2">
+                  <v-btn v-for="(eye, i) in EYES" :key="eye" @click="selectEye(eye)">({{ i + 1 }}) {{ eye }}</v-btn>
+                  <v-btn color="light-blue-lighten-4" @click="prevState">
+                    (esc) Go to prev step
+                    <v-icon end>backspace</v-icon>
+                  </v-btn>
+                </div>
+              </v-stepper-vertical-item>
+
+              <v-stepper-vertical-item :value="4" :complete="step > 4" title="Choose the frequency">
+                <div class="d-flex flex-wrap ga-2">
+                  <v-btn v-for="(freq, i) in FREQUENCIES" :key="freq" @click="selectFreq(freq)">({{ i + 1 }}) {{ freq }}</v-btn>
+                  <v-btn color="light-blue-lighten-4" @click="prevState">
+                    (esc) Go to prev step
+                    <v-icon end>backspace</v-icon>
+                  </v-btn>
+                </div>
+                <v-alert type="info" class="mt-4">
+                  <strong>Need to do different frequencies of the same drug for different eyes? Change to the "Enter Medications" tab to edit the directions directly.</strong>
+                </v-alert>
+              </v-stepper-vertical-item>
+
+              <v-stepper-vertical-item :value="5" title='Hit Enter or Click "Add" to add the medication'>
+                <v-btn @click="addDrug">
+                  (Enter) Add {{ drug.drugName }} {{ sigEye }} {{ sigFrequency }}
+                  <v-icon end>add_circle</v-icon>
+                </v-btn>
+              </v-stepper-vertical-item>
+            </v-stepper-vertical>
+          </v-tabs-window-item>
+
+          <v-tabs-window-item value="enter">
+            <v-card flat>
+              <v-card-title class="text-headline-small">Write Custom Medication Instructions</v-card-title>
+              <v-card-text>
+                <v-textarea
+                  v-model="entermedsText"
+                  clearable
+                  variant="outlined"
+                  label="Enter the medications instructions here"
+                  hint="E.g. Prednisone 5 mg tablets - Please give 1 tablet orally twice daily. Side effects include... Do not stop abrupty."
+                ></v-textarea>
+                <v-btn @click="addCustomDrug">Submit</v-btn>
+              </v-card-text>
+            </v-card>
+          </v-tabs-window-item>
+        </v-tabs-window>
+      </v-card>
+    </v-col>
+
+    <v-col cols="12" lg="5">
+      <v-card class="mb-4">
+        <v-card-text>
+          <h3>{{ activeTab === "select" ? "(E)-collar:" : "E-collar:" }}</h3>
+          <v-radio-group v-model="ecollar" inline hide-details>
+            <v-radio value="" label="Not needed (no text)"></v-radio>
+            <v-radio value="alltimes" label="At all times"></v-radio>
+            <v-radio value="prn" label="When unmonitored"></v-radio>
+          </v-radio-group>
         </v-card-text>
       </v-card>
-    </v-flex>-->
-    <a
-      class="button"
-      style="display: none;"
-      v-shortkey="{ 
-          '1': ['1'],
-          '2': ['2'],
-          '3': ['3'],
-          '4': ['4'],
-          '5': ['5'],
-          '6': ['6'],
-          '7': ['7'],
-          '8': ['8'],
-          '9': ['9'],
-          '0': ['0'],
-          'e': ['e'],
-          'esc': ['esc'],
-          'enter': ['enter']
-        }"
-      @shortkey="handleShortCut"
-    >shortcuts</a>
-  </v-layout>
+
+      <v-card>
+        <div class="d-flex flex-wrap align-center ga-2 pa-2">
+          <v-btn variant="text" @click="doCopy">(Ctrl-C) Copy to Clipboard</v-btn>
+          <v-btn variant="text" @click="popDrugList">Remove Last</v-btn>
+          <v-btn variant="text" color="red" @click="clearDrugList">Clear All</v-btn>
+          <ophtho-drug-template @append-to-drug-list="appendDrugs" />
+        </div>
+        <v-textarea
+          ref="instructionsBox"
+          class="px-4 pb-4"
+          variant="solo"
+          readonly
+          no-resize
+          hide-details
+          :model-value="instructions"
+          placeholder="Medication instructions here (readonly - make any needed changes after pasting)."
+          rows="35"
+        ></v-textarea>
+      </v-card>
+    </v-col>
+  </v-row>
 </template>
 
 <script>
+import { marked } from "marked";
 import drugs from "../assets/Drugs.json";
 import drugClasses from "../assets/DrugClasses.json";
-import VueSimpleMarkdown from "vue-simple-markdown";
-import "vue-simple-markdown/dist/vue-simple-markdown.css";
-import Vue from "vue";
 import { trackEvent } from "../analytics";
-import SelectionStepper from "./SelectionStepper";
-import ClassButton from "./ClassButton";
-import DrugButtonList from "./DrugButtonList";
-import DrugClassInfoPanel from "./DrugClassInfoPanel";
-import OphthoDrugTemplate from "./OphthoDrugTemplate";
+import ClassButton from "./ClassButton.vue";
+import DrugButtonList from "./DrugButtonList.vue";
+import DrugClassInfoPanel from "./DrugClassInfoPanel.vue";
+import OphthoDrugTemplate from "./OphthoDrugTemplate.vue";
 
-Vue.use(VueSimpleMarkdown);
+const DRUGS_BY_CLASS = {
+  antibiotic: drugs.Antibiotics,
+  antiinflammatory: drugs.Antiinflammatories,
+  glaucoma: drugs.Glaucoma,
+  kcs: drugs.KCS,
+  misc: drugs.Misc
+};
+// Number keys 1-5 pick these classes, in this order.
+const CLASS_ORDER = ["antibiotic", "antiinflammatory", "glaucoma", "kcs", "misc"];
+const EYES = ["OS", "OD", "OU"];
+const FREQUENCIES = ["q24h", "BID", "TID", "QID", "q4h", "q2h"];
 
-Vue.component("tab-home", {
-  template: "<div>Home component</div>"
-});
+// Emoji shortcodes used in the drug blurbs.
+const EMOJI = {
+  cat: "🐱",
+  dog: "🐶",
+  exclamation: "❗",
+  horse: "🐴",
+  money_with_wings: "💸",
+  poop: "💩",
+  sparkles: "✨",
+  sweat_drops: "💦",
+  tongue: "👅"
+};
+
+function renderMarkdown(text) {
+  const withEmoji = (text || "").replace(/:([a-z_]+):/g, (match, name) => EMOJI[name] || match);
+  return marked.parse(withEmoji);
+}
+
+function toEnglish(term) {
+  const english = {
+    OD: "the RIGHT eye",
+    OS: "the LEFT eye",
+    OU: "BOTH eyes",
+    q24h: "once daily",
+    BID: "twice daily (approximately every 12 hours)",
+    TID: "three times daily (approximately every 8 hours)",
+    QID: "four times daily (approximately every 6 hours)",
+    q4h: "six times daily (approximately every 4 hours)",
+    q2h: "every 2 hours"
+  };
+  return english[term] || "";
+}
 
 export default {
   components: {
-    SelectionStepper,
     ClassButton,
     DrugButtonList,
     DrugClassInfoPanel,
     OphthoDrugTemplate
   },
-  data: function() {
+  data() {
     return {
+      EYES,
+      FREQUENCIES,
       drugClasses,
       entermedsText: "",
       step: 1,
       state: "chooseClass", // chooseClass, chooseDrug, chooseEye, chooseFreq, ready
       drugClass: "",
-      activeClassBtn: "",
-      activeDrugBtn: null,
-      activeTab: 0,
-      ecollar: "", // null (no cone), all (at all times), prn (unmonitored or if pawing noted)
+      activeTab: "select",
+      ecollar: "", // "" (no cone), alltimes (at all times), prn (unmonitored or if pawing noted)
       drug: { drugName: "" },
       sigEye: "",
       sigFrequency: "",
       drugList: [],
-      antibiotics: drugs.Antibiotics,
-      antiinflammatories: drugs.Antiinflammatories,
-      glaucomameds: drugs.Glaucoma,
-      kcsmeds: drugs.KCS,
-      miscmeds: drugs.Misc,
       drugClassInfo: {
         image: "cat.png",
         title: "Hover your mouse",
@@ -334,440 +235,43 @@ export default {
       drugInfo: {
         drugName: "Medication Information",
         drugFormulation: "",
-        drugBlurb:
-          "Hover over each drug for a little blurb on the medication and its use."
+        drugBlurb: "Hover over each drug for a little blurb on the medication and its use."
       },
       sbtext: "",
       snackbar: false,
-      sbcolor: "success",
-      sbposition: true
+      sbcolor: "success"
     };
   },
-  methods: {
-    changeClassInfo(index) {
-      this.drugClassInfo.image = drugClasses[index].image;
-      this.drugClassInfo.title = drugClasses[index].title;
-      this.drugClassInfo.panelText = drugClasses[index].panelText;
-      this.drugClassInfo.seeNotesLink = drugClasses[index].seeNotesLink;
-      this.drugClassInfo.seeNotesText = drugClasses[index].seeNotesText;
-    },
-    addSelectedMed: function() {
-      if (this.drug.drugName && this.drug.formulation) {
-        this.entermedsText =
-          this.drug.drugName +
-          " " +
-          this.drug.formulation +
-          " - Please apply " +
-          (this.drug.dose ? this.drug.dose : "___ENTER_DRUG_DOSE___") +
-          " to " +
-          (this.sigEye ? toEnglish(this.sigEye) : "___ENTER_EYES___") +
-          " " +
-          (this.sigFrequency
-            ? toEnglish(this.sigFrequency)
-            : "___ENTER_FREQUENCY___") +
-          ".  " +
-          this.drug.clientInfo;
-      }
-    },
-    scrollToEnd: function() {
-      if (typeof this.$el !== "undefined") {
-        var instructions = this.$el.querySelector("#instructions");
-        instructions.scrollTop = instructions.scrollHeight;
-      }
-    },
-    getDrugList: function() {
-      const drugClassDrugList = {
-        antibiotic: drugs.Antibiotics,
-        antiinflammatory: drugs.Antiinflammatories,
-        glaucoma: drugs.Glaucoma,
-        kcs: drugs.KCS,
-        misc: drugs.Misc
-      };
-      return drugClassDrugList[this.drugClass];
-    },
-    popDrugList: function() {
-      this.drugList.pop();
-    },
-    clearDrugList: function() {
-      trackEvent("clear_list", { med_count: this.drugList.length });
-      this.drugList = [];
-      this.ecollar = "";
-    },
-    appendDrugs: function(drugTemplate) {
-      this.ecollar = drugTemplate.ecollar ? drugTemplate.ecollar : this.ecollar;
-      drugTemplate.drugs.drugList.forEach(function(element) {
-        element.eye = drugTemplate.eye;
-      });
-      this.drugList = this.drugList.concat(drugTemplate.drugs.drugList);
-      trackEvent("add_template", {
-        template_name: drugTemplate.name,
-        eye: drugTemplate.eye
-      });
-    },
-    resetInfo: function() {
-      this.classInfo.title = "Hover for Info";
-      this.classInfo.srcImage = "cat.png";
-    },
-    drugInfoUpdate: function(index) {
-      switch (this.drugClass) {
-        case "antibiotic":
-          this.drugInfo.drugName = this.antibiotics[index].drugName;
-          this.drugInfo.drugBlurb = this.antibiotics[index].blurb;
-          this.drugInfo.drugFormulation = this.antibiotics[index].formulation;
-          break;
-        case "antiinflammatory":
-          this.drugInfo.drugName = this.antiinflammatories[index].drugName;
-          this.drugInfo.drugBlurb = this.antiinflammatories[index].blurb;
-          this.drugInfo.drugFormulation = this.antiinflammatories[
-            index
-          ].formulation;
-          break;
-        case "glaucoma":
-          this.drugInfo.drugName = this.glaucomameds[index].drugName;
-          this.drugInfo.drugBlurb = this.glaucomameds[index].blurb;
-          this.drugInfo.drugFormulation = this.glaucomameds[index].formulation;
-          break;
-        case "kcs":
-          this.drugInfo.drugName = this.kcsmeds[index].drugName;
-          this.drugInfo.drugBlurb = this.kcsmeds[index].blurb;
-          this.drugInfo.drugFormulation = this.kcsmeds[index].formulation;
-          break;
-        case "misc":
-          this.drugInfo.drugName = this.miscmeds[index].drugName;
-          this.drugInfo.drugBlurb = this.miscmeds[index].blurb;
-          this.drugInfo.drugFormulation = this.miscmeds[index].formulation;
-          break;
-      }
-    },
-    selectClass: function(drugclass) {
-      this.drugClass = drugclass;
-      this.state = "chooseDrug";
-      this.step = 2;
-    },
-    selectDrug: function(index) {
-      switch (this.drugClass) {
-        case "antibiotic":
-          this.drug = this.antibiotics[index];
-          break;
-        case "antiinflammatory":
-          this.drug = this.antiinflammatories[index];
-          break;
-        case "glaucoma":
-          this.drug = this.glaucomameds[index];
-          break;
-        case "kcs":
-          this.drug = this.kcsmeds[index];
-          break;
-        case "misc":
-          this.drug = this.miscmeds[index];
-          break;
-      }
-      this.activeDrugBtn = index;
-      this.state = "chooseEye";
-      this.step = 3;
-    },
-    selectEye: function(eye) {
-      this.sigEye = eye;
-      this.state = "chooseFreq";
-      this.step = 4;
-      // console.log("hi");
-    },
-    selectFreq: function(freq) {
-      this.sigFrequency = freq;
-      this.state = "ready";
-      this.step = 5;
-    },
-    addDrug: function() {
-      this.drugList.push({
-        drug: this.drug,
-        eye: this.sigEye,
-        frequency: this.sigFrequency
-      });
-      trackEvent("add_drug", {
-        drug_name: this.drug.drugName,
-        drug_class: this.drugClass,
-        eye: this.sigEye,
-        frequency: this.sigFrequency
-      });
-      this.drug = { drugName: "" };
-      this.drugClass = "";
-      this.sigEye = "";
-      this.sigFrequency = "";
-      this.activeClassBtn = "";
-      this.activeDrugBtn = null;
-      this.state = "chooseClass";
-      this.step = 1;
-    },
-    addCustomDrug: function() {
-      this.drugList.push({ customText: this.entermedsText });
-      trackEvent("add_custom_drug");
-      this.entermedsText = "";
-      this.drug = { drugName: "" };
-      this.drugClass = "";
-      this.sigEye = "";
-      this.sigFrequency = "";
-      this.activeClassBtn = "";
-      this.activeDrugBtn = null;
-      this.state = "chooseClass";
-      this.step = 1;
-    },
-    prevState: function() {
-      switch (this.state) {
-        case "chooseClass":
-        case "chooseDrug":
-          this.drugClass = "";
-          this.activeClassBtn = "";
-          this.drug = { drugName: "" };
-          this.sigEye = "";
-          this.sigFrequency = "";
-          this.state = "chooseClass";
-          this.step = this.step > 1 ? this.step - 1 : 1;
-          break;
-        case "chooseEye":
-          this.sigEye = "";
-          this.sigFrequency = "";
-          this.activeDrugBtn = null;
-          this.drug = { drugName: "" };
-          this.state = "chooseDrug";
-          this.step = this.step > 1 ? this.step - 1 : 1;
-          break;
-        case "chooseFreq":
-          this.sigEye = "";
-          this.sigFrequency = "";
-          this.state = "chooseEye";
-          this.step = this.step > 1 ? this.step - 1 : 1;
-          break;
-        case "ready":
-          this.state = "chooseFreq";
-          this.sigFrequency = "";
-          this.step = this.step > 1 ? this.step - 1 : 1;
-          break;
-      }
-    },
-    handleShortCut(event) {
-      switch (event.srcKey) {
-        case "e":
-          if (this.ecollar == "") this.ecollar = "alltimes";
-          else if (this.ecollar == "alltimes") this.ecollar = "prn";
-          else if (this.ecollar == "prn") this.ecollar = "";
-          this.scrollToEnd();
-          break;
-        case "enter":
-          if (this.state == "ready") this.addDrug();
-          break;
-        case "esc":
-          this.prevState();
-          break;
-        case "1":
-          switch (this.state) {
-            case "chooseClass":
-              this.selectClass("antibiotic");
-              break;
-            case "chooseDrug":
-              this.selectDrug(0);
-              break;
-            case "chooseEye":
-              this.selectEye("OS");
-              break;
-            case "chooseFreq":
-              this.selectFreq("q24h");
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "2":
-          switch (this.state) {
-            case "chooseClass":
-              this.selectClass("antiinflammatory");
-              break;
-            case "chooseDrug":
-              this.selectDrug(1);
-              break;
-            case "chooseEye":
-              this.selectEye("OD");
-              break;
-            case "chooseFreq":
-              this.selectFreq("BID");
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "3":
-          switch (this.state) {
-            case "chooseClass":
-              this.selectClass("glaucoma");
-              break;
-            case "chooseDrug":
-              this.selectDrug(2);
-              break;
-            case "chooseEye":
-              this.selectEye("OU");
-              break;
-            case "chooseFreq":
-              this.selectFreq("TID");
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "4":
-          switch (this.state) {
-            case "chooseClass":
-              this.selectClass("kcs");
-              break;
-            case "chooseDrug":
-              this.selectDrug(3);
-              break;
-            case "chooseEye":
-              break;
-            case "chooseFreq":
-              this.selectFreq("QID");
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "5":
-          switch (this.state) {
-            case "chooseClass":
-              this.selectClass("misc");
-              break;
-            case "chooseDrug":
-              this.selectDrug(4);
-              break;
-            case "chooseEye":
-              break;
-            case "chooseFreq":
-              this.selectFreq("q4h");
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "6":
-          switch (this.state) {
-            case "chooseClass":
-              // this.selectClass('misc')
-              break;
-            case "chooseDrug":
-              this.selectDrug(5);
-              break;
-            case "chooseEye":
-              break;
-            case "chooseFreq":
-              this.selectFreq("q2h");
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "7":
-          switch (this.state) {
-            // case 'chooseClass':
-            //   this.selectClass('misc')
-            //   break;
-            case "chooseDrug":
-              this.selectDrug(6);
-              break;
-            case "chooseEye":
-              break;
-            case "chooseFreq":
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "8":
-          switch (this.state) {
-            // case 'chooseClass':
-            //   this.selectClass('misc')
-            //   break;
-            case "chooseDrug":
-              this.selectDrug(7);
-              break;
-            case "chooseEye":
-              break;
-            case "chooseFreq":
-              break;
-            case "ready":
-              break;
-          }
-          break;
-        case "9":
-          switch (this.state) {
-            // case 'chooseClass':
-            //   this.selectClass('misc')
-            //   break;
-            case "chooseDrug":
-              this.selectDrug(8);
-              break;
-            case "chooseEye":
-              break;
-            case "chooseFreq":
-              break;
-            case "ready":
-              break;
-          }
-          break;
-      }
-    },
-    doCopy() {
-      this.$copyText(this.instructions).then();
-      trackEvent("copy_instructions", { med_count: this.drugList.length });
-      this.sbtext = "Copied to clipboard!";
-      this.sbcolor = "success";
-      this.snackbar = true;
-    }
-  },
   computed: {
-    instructions: function() {
+    currentDrugList() {
+      return DRUGS_BY_CLASS[this.drugClass] || [];
+    },
+    drugInfoHtml() {
+      return renderMarkdown(this.drugInfo.drugBlurb);
+    },
+    instructions() {
       let medicationInstructions = "";
       let numTopical = 0;
-      let i = 0;
 
-      for (i = 0; i < this.drugList.length; i++) {
-        let drugInstruction = "";
+      this.drugList.forEach((item, i) => {
+        let drugInstruction = this.drugList.length > 1 ? `${i + 1}. ` : "";
 
-        if (this.drugList.length > 1) {
-          drugInstruction += (i + 1).toString() + ". ";
-        }
-
-        if (this.drugList[i].drug) {
-          if (this.drugList[i].drug.route == "topical") numTopical++;
-
+        if (item.drug) {
+          if (item.drug.route == "topical") numTopical++;
           drugInstruction +=
-            this.drugList[i].drug.drugName +
-            " " +
-            this.drugList[i].drug.formulation +
-            " - Please apply " +
-            this.drugList[i].drug.dose +
-            " to " +
-            toEnglish(this.drugList[i].eye) +
-            " " +
-            toEnglish(this.drugList[i].frequency) +
-            ".  " +
-            this.drugList[i].drug.clientInfo +
-            "\n\n";
-        } else if (this.drugList[i].customText) {
-          drugInstruction += `${this.drugList[i].customText}\n\n`;
+            `${item.drug.drugName} ${item.drug.formulation} - Please apply ${item.drug.dose} to ` +
+            `${toEnglish(item.eye)} ${toEnglish(item.frequency)}.  ${item.drug.clientInfo}\n\n`;
+        } else if (item.customText) {
+          drugInstruction += `${item.customText}\n\n`;
         }
         medicationInstructions += drugInstruction;
-      }
+      });
 
-      if (this.activeTab == 0) {
+      if (this.activeTab === "select") {
         if (this.step > 1)
-          medicationInstructions += `\n---------------------------\n\n TO BE ADDED (${
-            this.drugClass
-          }): ${this.drug.drugName} ${this.sigEye} ${
-            this.sigFrequency
-          }\n\n------------------------------\n\n`;
-      } else if (this.activeTab == 1) {
-        if (this.entermedsText)
-          medicationInstructions += `\n---------------------------\n\n TO BE ADDED: ${
-            this.entermedsText
-          }\n\n-----------------------------\n\n`;
+          medicationInstructions += `\n---------------------------\n\n TO BE ADDED (${this.drugClass}): ${this.drug.drugName} ${this.sigEye} ${this.sigFrequency}\n\n------------------------------\n\n`;
+      } else if (this.entermedsText) {
+        medicationInstructions += `\n---------------------------\n\n TO BE ADDED: ${this.entermedsText}\n\n-----------------------------\n\n`;
       }
 
       if (numTopical > 1) {
@@ -783,85 +287,217 @@ export default {
           "** Please ensure that the cone (e-collar) is worn when unsupervised or if you note your pet pawing or rubbing at the eye(s) (e.g. after medications).**\n\n";
       }
 
-      this.scrollToEnd();
       return medicationInstructions;
+    }
+  },
+  watch: {
+    instructions() {
+      this.$nextTick(this.scrollToEnd);
+    }
+  },
+  mounted() {
+    window.addEventListener("keydown", this.handleKeydown);
+  },
+  beforeUnmount() {
+    window.removeEventListener("keydown", this.handleKeydown);
+  },
+  methods: {
+    changeClassInfo(index) {
+      const { image, title, panelText, seeNotesLink, seeNotesText } = drugClasses[index];
+      this.drugClassInfo = { image, title, panelText, seeNotesLink, seeNotesText };
+    },
+    addSelectedMed() {
+      if (this.drug.drugName && this.drug.formulation) {
+        this.entermedsText =
+          `${this.drug.drugName} ${this.drug.formulation} - Please apply ` +
+          `${this.drug.dose || "___ENTER_DRUG_DOSE___"} to ` +
+          `${this.sigEye ? toEnglish(this.sigEye) : "___ENTER_EYES___"} ` +
+          `${this.sigFrequency ? toEnglish(this.sigFrequency) : "___ENTER_FREQUENCY___"}.  ` +
+          this.drug.clientInfo;
+      }
+    },
+    scrollToEnd() {
+      const textarea = this.$refs.instructionsBox?.$el.querySelector("textarea");
+      if (textarea) textarea.scrollTop = textarea.scrollHeight;
+    },
+    popDrugList() {
+      this.drugList.pop();
+    },
+    clearDrugList() {
+      trackEvent("clear_list", { med_count: this.drugList.length });
+      this.drugList = [];
+      this.ecollar = "";
+    },
+    appendDrugs(drugTemplate) {
+      this.ecollar = drugTemplate.ecollar || this.ecollar;
+      // Copy the entries so applying a template twice (e.g. OD then OS)
+      // doesn't change the eye on the first copy.
+      const entries = drugTemplate.drugs.drugList.map(entry => ({ ...entry, eye: drugTemplate.eye }));
+      this.drugList = this.drugList.concat(entries);
+      trackEvent("add_template", {
+        template_name: drugTemplate.name,
+        eye: drugTemplate.eye
+      });
+    },
+    drugInfoUpdate(index) {
+      const drug = this.currentDrugList[index];
+      if (!drug) return;
+      this.drugInfo = {
+        drugName: drug.drugName,
+        drugBlurb: drug.blurb,
+        drugFormulation: drug.formulation
+      };
+    },
+    selectClass(drugclass) {
+      this.drugClass = drugclass;
+      this.state = "chooseDrug";
+      this.step = 2;
+    },
+    selectDrug(index) {
+      const drug = this.currentDrugList[index];
+      if (!drug) return;
+      this.drug = drug;
+      this.state = "chooseEye";
+      this.step = 3;
+    },
+    selectEye(eye) {
+      this.sigEye = eye;
+      this.state = "chooseFreq";
+      this.step = 4;
+    },
+    selectFreq(freq) {
+      this.sigFrequency = freq;
+      this.state = "ready";
+      this.step = 5;
+    },
+    resetSelection() {
+      this.drug = { drugName: "" };
+      this.drugClass = "";
+      this.sigEye = "";
+      this.sigFrequency = "";
+      this.state = "chooseClass";
+      this.step = 1;
+    },
+    addDrug() {
+      this.drugList.push({
+        drug: this.drug,
+        eye: this.sigEye,
+        frequency: this.sigFrequency
+      });
+      trackEvent("add_drug", {
+        drug_name: this.drug.drugName,
+        drug_class: this.drugClass,
+        eye: this.sigEye,
+        frequency: this.sigFrequency
+      });
+      this.resetSelection();
+    },
+    addCustomDrug() {
+      this.drugList.push({ customText: this.entermedsText });
+      trackEvent("add_custom_drug");
+      this.entermedsText = "";
+      this.resetSelection();
+    },
+    prevState() {
+      const prevStep = Math.max(this.step - 1, 1);
+      switch (this.state) {
+        case "chooseClass":
+        case "chooseDrug":
+          this.resetSelection();
+          this.step = prevStep;
+          break;
+        case "chooseEye":
+          this.sigEye = "";
+          this.sigFrequency = "";
+          this.drug = { drugName: "" };
+          this.state = "chooseDrug";
+          this.step = prevStep;
+          break;
+        case "chooseFreq":
+          this.sigEye = "";
+          this.sigFrequency = "";
+          this.state = "chooseEye";
+          this.step = prevStep;
+          break;
+        case "ready":
+          this.sigFrequency = "";
+          this.state = "chooseFreq";
+          this.step = prevStep;
+          break;
+      }
+    },
+    cycleEcollar() {
+      const next = { "": "alltimes", alltimes: "prn", prn: "" };
+      this.ecollar = next[this.ecollar];
+    },
+    handleKeydown(event) {
+      // Leave typing in text boxes alone.
+      const target = event.target;
+      if (target.closest && target.closest("input, textarea, select, [contenteditable]")) return;
+
+      if (event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        this.doCopy();
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+
+      const key = event.key;
+      if (key === "e") return this.cycleEcollar();
+      if (key === "Escape") return this.prevState();
+      if (key === "Enter") {
+        if (this.state === "ready") {
+          event.preventDefault();
+          this.addDrug();
+        }
+        return;
+      }
+
+      const n = Number(key);
+      if (!Number.isInteger(n) || n < 1) return;
+      const i = n - 1;
+      switch (this.state) {
+        case "chooseClass":
+          if (CLASS_ORDER[i]) this.selectClass(CLASS_ORDER[i]);
+          break;
+        case "chooseDrug":
+          this.selectDrug(i);
+          break;
+        case "chooseEye":
+          if (EYES[i]) this.selectEye(EYES[i]);
+          break;
+        case "chooseFreq":
+          if (FREQUENCIES[i]) this.selectFreq(FREQUENCIES[i]);
+          break;
+      }
+    },
+    async doCopy() {
+      try {
+        await navigator.clipboard.writeText(this.instructions);
+        trackEvent("copy_instructions", { med_count: this.drugList.length });
+        this.sbtext = "Copied to clipboard!";
+        this.sbcolor = "success";
+      } catch {
+        this.sbtext = "Couldn't copy - select the text and copy it manually.";
+        this.sbcolor = "error";
+      }
+      this.snackbar = true;
     }
   }
 };
-
-function toEnglish(term) {
-  let english = "";
-  switch (term) {
-    case "OD":
-      english = "the RIGHT eye";
-      break;
-    case "OS":
-      english = "the LEFT eye";
-      break;
-    case "OU":
-      english = "BOTH eyes";
-      break;
-    case "q24h":
-      english = "once daily";
-      break;
-    case "BID":
-      english = "twice daily (approximately every 12 hours)";
-      break;
-    case "TID":
-      english = "three times daily (approximately every 8 hours)";
-      break;
-    case "QID":
-      english = "four times daily (approximately every 6 hours)";
-      break;
-    case "q4h":
-      english = "six times daily (approximately every 4 hours)";
-      break;
-    case "q2h":
-      english = "every 2 hours";
-      break;
-  }
-  return english;
-}
 </script>
 
-<!-- Add "scoped" attribute to limit CSS to this component only -->
 <style scoped>
-.fade-enter-active {
-  transition: all 0.3s ease;
-}
-.fade-leave-active {
-  transition: all 0.8s cubic-bezier(1, 0.5, 0.8, 1);
-}
-.fade-enter, .slide-fade-leave-to
-/* .slide-fade-leave-active for <2.1.8 */ {
-  transform: translateX(10px);
-  opacity: 0;
+:deep(.bigButton) {
+  justify-content: flex-start;
+  min-width: 250px;
 }
 
-.padded-textarea {
-  padding: 0px 16px 16px 16px;
-  width: 100%;
-}
-
->>> .drugListEditButton {
-  font-size: 10.5px;
-  font-weight: bold;
-}
-
->>> .bigButton {
-  justify-content: left;
-  text-transform: none;
-  min-width: 240px;
-}
->>> .regButton {
-  text-transform: none;
-}
-
-.v-input--selection-controls {
-  margin-top: 0px;
-}
-
->>> .markdown-body a {
+:deep(.markdown-body a) {
   text-decoration: underline;
+}
+
+:deep(.markdown-body ul) {
+  padding-left: 1.5em;
 }
 </style>
